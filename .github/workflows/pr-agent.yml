@@ -1,0 +1,46 @@
+name: pr-agent
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.draft == false
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: the-pr-agent/pr-agent@e673a02076ce09a4726c3d0c3cc85780e59ca52b # v0.50.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENROUTER__KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          config.model: "openrouter/moonshotai/kimi-k2.6:nitro"
+          config.fallback_models: "[]"
+          config.custom_model_max_tokens: "200000"
+          config.response_language: "en-US"
+          config.output_run_details: "true"
+          config.output_run_cost: "true"
+          github_action_config.pr_actions: '["opened", "reopened", "ready_for_review"]'
+          # synchronize stays in on.types: with handle_push_trigger, PR-Agent sends it to push_commands
+          github_action_config.handle_push_trigger: "true"
+          github_action_config.push_commands: '["/review -i"]'
+          github_action_config.auto_describe: "true"
+          pr_description.publish_description_as_comment: "true"
+          pr_reviewer.num_max_findings: "6"
+          pr_reviewer.require_risk_assessment: "true"
+          pr_reviewer.enable_review_labels_effort: "true"
+          pr_reviewer.enable_review_labels_security: "false"
+          pr_reviewer.final_update_message: "false"
+          pr_reviewer.extra_instructions: |
+            Python codebase. uv lock --check, ruff format, ruff check (select: ALL including security S, logging LOG/G, banned print T20, bugbear B, blind-except BLE, complexity C90, docstrings D, imports I, pytest PT), mypy --strict, basedpyright (strict + exhaustiveness), deptry, pytest (branch coverage and warnings-as-errors), make check-tests, and gitleaks already enforce formatting, import order, lint style, type safety, dependency hygiene, banned calls (print, root logging.*), static log messages, complexity/length limits, hardcoded secrets, and per-module test presence — do not report those.
+            Report only what a linter cannot judge:
+            - bugs, wrong logic, and unhandled edge cases;
+            - error handling at the wrong layer, or logging an error and also returning/re-raising it (log an error once where handled);
+            - tests: report as a finding (not a note) when new behaviour has no test, or when tests would not fail if the code were broken;
+            - security design issues and logging secrets, tokens, or personal data in logs or arguments;
+            - changes the PR did not need, or unsupported, partial, or placeholder behaviour presented as success;
+            - naming and readability: unclear control flow, misleading domain names, or vague names (e.g. utils, helpers, manager).
+            No formatting or mechanical style comments. Never suggest disabling a lint rule or adding a # noqa, # type: ignore, or # pyright: ignore suppression.
