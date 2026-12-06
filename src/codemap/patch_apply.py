@@ -90,7 +90,13 @@ def place_in_blocks(lines: tuple[DiffLine, ...], block_starts: list[int]) -> lis
     Line numbers are NEW numbers, or OLD numbers when no line survives (a deleted file). A run
     of removed lines joins the block holding the next surviving line, or the last block at the
     end of the file.
+
+    Raises:
+        ValueError: ``block_starts`` is empty, so there is no block to hold the lines.
     """
+    if not block_starts:
+        msg = "place_in_blocks needs at least one block start"
+        raise ValueError(msg)
     deleted = all(line.status == LineStatus.REMOVED for line in lines)
     blocks: list[list[DiffLine]] = [[] for _ in block_starts]
     pending: list[DiffLine] = []
