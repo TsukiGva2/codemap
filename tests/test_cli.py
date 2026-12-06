@@ -240,3 +240,14 @@ def test_exactly_one_of_file_or_patch(tmp_path: Path, argv: list[str]) -> None:
 
 def _escaped(path: Path) -> str:
     return str(path).replace("_", "\\_")
+
+
+def test_empty_file_shows_one_empty_block(tmp_path: Path) -> None:
+    """An empty file needs no model call and its block is labelled "empty"."""
+    source = tmp_path / "empty.py"
+    source.write_text("", encoding="utf-8")
+
+    assert _run(tmp_path, FakeModel(), str(source)) == 0
+
+    markdown = (tmp_path / "empty.py.codemap.md").read_text(encoding="utf-8")
+    assert "<summary>empty.py · empty</summary>" in markdown

@@ -155,7 +155,7 @@ def _review(
     return tuple(
         ReviewSection(
             section.name,
-            tuple(ReviewBlock(b.name, b.start, b.end, tuple(next(filled))) for b in section.blocks),
+            tuple(ReviewBlock(b.name, tuple(next(filled))) for b in section.blocks),
         )
         for section in sections
     )
