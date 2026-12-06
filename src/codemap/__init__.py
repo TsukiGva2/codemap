@@ -1,6 +1,6 @@
 """Root package."""
 
-from base_ai.structured_log import (
+from codemap.structured_log import (
     InvalidLogFieldError,
     LogFormat,
     build_logger,

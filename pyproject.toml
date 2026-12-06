@@ -3,9 +3,9 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "base-ai"
+name = "codemap"
 version = "0.1.0"
-description = "Python project template"
+description = "Markdown review of one source file, grouped by an AI model"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = []
@@ -21,7 +21,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/base_ai"]
+packages = ["src/codemap"]
 
 [tool.ruff]
 target-version = "py313"
@@ -50,7 +50,7 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.isort]
-known-first-party = ["base_ai"]
+known-first-party = ["codemap"]
 force-sort-within-sections = true
 
 [tool.ruff.lint.flake8-tidy-imports]
@@ -88,14 +88,14 @@ reportUninitializedInstanceVariable = "error"
 reportCallInDefaultInitializer = "error"
 
 [tool.deptry]
-known_first_party = ["base_ai"]
+known_first_party = ["codemap"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = [
   "--strict-markers",
   "--strict-config",
-  "--cov=base_ai",
+  "--cov=codemap",
   "--cov-branch",
   "--cov-report=term-missing",
   "--cov-fail-under=90",
@@ -105,7 +105,7 @@ xfail_strict = true
 
 [tool.coverage.run]
 branch = true
-source = ["src/base_ai"]
+source = ["src/codemap"]
 
 [tool.coverage.report]
 show_missing = true

@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from base_ai.structured_log import (
+from codemap.structured_log import (
     InvalidLogFieldError,
     LogFormat,
     build_logger,
@@ -17,7 +17,7 @@ def test_json_logger_emits_envelope_and_extra_fields() -> None:
     """JSON format includes envelope fields and validated snake_case extras."""
     buffer = io.StringIO()
     logger = build_logger(
-        "base_ai.test.json",
+        "codemap.test.json",
         log_format=LogFormat.JSON,
         stream=buffer,
     )
@@ -31,7 +31,7 @@ def test_json_logger_emits_envelope_and_extra_fields() -> None:
     payload = json.loads(buffer.getvalue())
     assert payload["level"] == "INFO"
     assert payload["msg"] == "track processed"
-    assert payload["source"].startswith("base_ai.test.json:")
+    assert payload["source"].startswith("codemap.test.json:")
     assert payload["time"].endswith("Z")
     assert payload["track_id"] == "abc-123"
     assert payload["duration_ms"] == expected_duration_ms
@@ -41,7 +41,7 @@ def test_text_logger_emits_sorted_key_value_pairs() -> None:
     """Text format renders a readable line with sorted extra attributes."""
     buffer = io.StringIO()
     logger = build_logger(
-        "base_ai.test.text",
+        "codemap.test.text",
         log_format=LogFormat.TEXT,
         stream=buffer,
     )
@@ -62,7 +62,7 @@ def test_json_logger_includes_exception_traceback() -> None:
     """Exceptions logged with exc_info are captured in the exception field."""
     buffer = io.StringIO()
     logger = build_logger(
-        "base_ai.test.exc_json",
+        "codemap.test.exc_json",
         log_format=LogFormat.JSON,
         stream=buffer,
     )
@@ -82,7 +82,7 @@ def test_text_logger_includes_exception_traceback() -> None:
     """Exceptions logged in text format append the formatted traceback."""
     buffer = io.StringIO()
     logger = build_logger(
-        "base_ai.test.exc_text",
+        "codemap.test.exc_text",
         log_format=LogFormat.TEXT,
         stream=buffer,
     )
@@ -100,7 +100,7 @@ def test_text_logger_includes_exception_traceback() -> None:
 def test_logger_does_not_propagate_to_root() -> None:
     """Built loggers stay isolated from the root logger."""
     buffer = io.StringIO()
-    logger = build_logger("base_ai.test.isolated", stream=buffer)
+    logger = build_logger("codemap.test.isolated", stream=buffer)
 
     assert logger.propagate is False
 
@@ -109,7 +109,7 @@ def test_non_snake_case_extra_field_raises() -> None:
     """CamelCase extra keys violate structured logging rules and fail fast."""
     buffer = io.StringIO()
     logger = build_logger(
-        "base_ai.test.camel",
+        "codemap.test.camel",
         log_format=LogFormat.JSON,
         stream=buffer,
     )
@@ -122,7 +122,7 @@ def test_reserved_extra_field_raises() -> None:
     """Overwriting reserved envelope keys fails fast."""
     buffer = io.StringIO()
     logger = build_logger(
-        "base_ai.test.reserved",
+        "codemap.test.reserved",
         log_format=LogFormat.JSON,
         stream=buffer,
     )
@@ -135,7 +135,7 @@ def test_level_filtering_suppresses_lower_severity() -> None:
     """Records below the configured log level are not emitted."""
     buffer = io.StringIO()
     logger = build_logger(
-        "base_ai.test.level",
+        "codemap.test.level",
         level=logging.WARNING,
         stream=buffer,
     )
