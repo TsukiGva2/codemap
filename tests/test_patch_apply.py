@@ -139,3 +139,19 @@ def test_deleted_file_is_placed_by_old_line_numbers() -> None:
     blocks = place_in_blocks(_lines("---"), [1, 3])
 
     assert _texts(blocks) == [["0", "1"], ["2"]]
+
+
+def test_zero_context_insertion_goes_after_the_stated_old_line() -> None:
+    """In `git diff -U0`, `@@ -5,0 +6,2 @@` inserts after old line 5, not before it."""
+    file_diff = _file_diff("apply/zero_context.diff", "f.txt")
+
+    applied = apply_file_diff(file_diff, "1\n2\n3\n4\n5\n6\n7\n")
+
+    assert applied.new_text == "1\n2\n3\n4\n5\nA\nB\n6\n7\n"
+    assert applied.offset_hunks == 0
+
+
+def test_placing_lines_needs_at_least_one_block() -> None:
+    """With no block to hold them, lines would be lost; that is an error, not an empty result."""
+    with pytest.raises(ValueError, match="at least one block start"):
+        place_in_blocks(_lines(" "), [])
