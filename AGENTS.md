@@ -48,7 +48,16 @@ MUST NOT use `git commit --no-verify` or add gitleaks allowlists or `.gitleaksig
 
 - `pyproject.toml` / `.python-version` / `uv.lock`: Python 3.13 project metadata, dependencies, and strict tool configs (`ruff`, `mypy`, `basedpyright`, `deptry`, `pytest`, `coverage`).
 - `Makefile`: single `make check` entry point, formatting, dependency sync, and git hooks setup.
-- `src/codemap/`: Python package source (`structured_log.py` for structured JSON/text logging).
-- `tests/`: `pytest` unit test suite (`test_structured_log.py`).
+- `src/codemap/`: Python package source.
+  - `cli.py`: the `codemap` command (entry point `codemap.cli:main`); wires the modules below.
+  - `unified_diff.py`: picks one file's section from a unified diff (parsing by `unidiff`).
+  - `patch_apply.py`: applies that section in memory (exact match, nearest offset) and places lines in blocks.
+  - `statement_split.py`: splits content into top-level statements (`ast` for Python, tree-sitter otherwise).
+  - `grouping.py`: asks the model to group statements, validates, retries, falls back, caches.
+  - `grouping_format.py`: parses and validates the model's plain-text grouping reply.
+  - `openrouter_client.py`: OpenRouter chat client with retries.
+  - `markdown_writer.py`: renders the review as GitHub-flavored Markdown.
+  - `structured_log.py`: structured JSON/text logging.
+- `tests/`: `pytest` suite, one `test_<module>.py` per module; `tests/fixtures/` holds diffs, old/new files and Markdown snapshots (generated once with git; tests never run git).
 - `.github/workflows/`: CI (`ci.yml`) and automated PR review (`pr-agent.yml`).
 - `.githooks/pre-commit`: staged-changes secret scan with `gitleaks`.

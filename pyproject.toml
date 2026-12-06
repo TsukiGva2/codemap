@@ -15,6 +15,9 @@ dependencies = [
     "unidiff>=1.0.1",
 ]
 
+[project.scripts]
+codemap = "codemap.cli:main"
+
 [dependency-groups]
 dev = [
   "basedpyright>=1.29",
