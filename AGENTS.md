@@ -31,7 +31,7 @@ The key words MUST, MUST NOT, SHOULD, and SHOULD NOT follow RFC 2119.
 ## This project
 
 Python 3.13 project managed with `uv` (`pyproject.toml`, `.python-version`, `uv.lock`).
-New repo from this template: run `make init NAME=<snake_case_name>` once (renames the `base_ai` package and enables hooks). First time per clone: run `make hooks && make sync`.
+New repo from this template: run `make init NAME=<snake_case_name>` once (renames the `codemap` package and enables hooks). First time per clone: run `make hooks && make sync`.
 Run `make check` to execute:
 - `uv lock --check` (verifies `uv.lock` matches `pyproject.toml`);
 - `ruff format --check .` and `ruff check .` (maximally strict `ALL` ruleset: bans `print()`, root `logging.*` calls, dynamic log messages, bare `except`, blanket suppressions, and security anti-patterns; enforces formatting, import order, docstrings, and complexity limits);
@@ -41,14 +41,14 @@ Run `make check` to execute:
 - `make check-tests` (fails if a changed module under `src/` has no matching test file under `tests/`);
 - `gitleaks` over the whole git history.
 
-Logging: use stdlib `logging` with an injected `logging.Logger` built via `base_ai.structured_log.build_logger` (never the root logger `logging.info(...)`). Use `LogFormat.JSON` in production and `LogFormat.TEXT` locally. Use constant messages with structured `extra={...}` attributes using `snake_case` keys (never `time`, `level`, `msg`, or `source`). Log an error once, where it is handled; do not log and also re-raise it. Never log secrets, tokens, or personal data.
+Logging: use stdlib `logging` with an injected `logging.Logger` built via `codemap.structured_log.build_logger` (never the root logger `logging.info(...)`). Use `LogFormat.JSON` in production and `LogFormat.TEXT` locally. Use constant messages with structured `extra={...}` attributes using `snake_case` keys (never `time`, `level`, `msg`, or `source`). Log an error once, where it is handled; do not log and also re-raise it. Never log secrets, tokens, or personal data.
 MUST NOT use `git commit --no-verify` or add gitleaks allowlists or `.gitleaksignore` entries without asking. If gitleaks flags something, stop and show me the redacted finding.
 
 ## Map
 
 - `pyproject.toml` / `.python-version` / `uv.lock`: Python 3.13 project metadata, dependencies, and strict tool configs (`ruff`, `mypy`, `basedpyright`, `deptry`, `pytest`, `coverage`).
 - `Makefile`: single `make check` entry point, formatting, dependency sync, and git hooks setup.
-- `src/base_ai/`: Python package source (`structured_log.py` for structured JSON/text logging).
+- `src/codemap/`: Python package source (`structured_log.py` for structured JSON/text logging).
 - `tests/`: `pytest` unit test suite (`test_structured_log.py`).
 - `.github/workflows/`: CI (`ci.yml`) and automated PR review (`pr-agent.yml`).
 - `.githooks/pre-commit`: staged-changes secret scan with `gitleaks`.
