@@ -1,0 +1,43 @@
+diff --git a/inventory.py b/inventory.py
+index 2bbe90a..2e49a1e 100644
+--- a/inventory.py
++++ b/inventory.py
+@@ -2,8 +2,9 @@
+ 
+ import json
+ import os
++import sys
+ 
+-LIMIT = 10
++LIMIT = 25
+ 
+ 
+ def load(path):
+@@ -17,10 +18,7 @@ def save(path, data):
+ 
+ 
+ def count(items):
+-    total = 0
+-    for item in items:
+-        total += item["qty"]
+-    return total
++    return sum(item["qty"] for item in items)
+ 
+ 
+ def report(items):
+@@ -30,11 +28,11 @@ def report(items):
+     return "\n".join(lines)
+ 
+ 
+-def cleanup(path):
+-    os.remove(path)
+-
+-
+ def main():
+     items = load("inv.json")
+     print(count(items))
+     print(report(items))
++
++
++if __name__ == "__main__":
++    sys.exit(main())
