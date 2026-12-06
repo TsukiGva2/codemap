@@ -7,12 +7,14 @@ Only diff text is read: no git binary, no repository access.
 
 from dataclasses import dataclass
 from pathlib import PurePath
+import re
 
 from unidiff.errors import UnidiffParseError
 from unidiff.patch import PatchedFile, PatchSet
 
 _C_ESCAPES = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13, '"': 34, "\\": 92}
 _OCTAL_DIGITS = 3
+_OCTAL_BYTE = re.compile(r"[0-3][0-7]{2}")  # \000-\377; anything else stays literal
 _DEV_NULL = "/dev/null"
 
 
@@ -105,7 +107,7 @@ def _unquote(text: str) -> str:
         if escape[:1] in _C_ESCAPES and escape:
             out.append(_C_ESCAPES[escape[0]])
             pos += 2
-        elif len(escape) == _OCTAL_DIGITS and escape.isdigit():
+        elif _OCTAL_BYTE.fullmatch(escape):
             out.append(int(escape, 8))
             pos += 1 + _OCTAL_DIGITS
         else:
