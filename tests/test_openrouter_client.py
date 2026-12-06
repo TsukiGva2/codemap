@@ -94,3 +94,20 @@ def test_reply_without_text_is_an_error(response: httpx.Response) -> None:
     """A body that is not JSON, has no choices, or has null content is reported."""
     with pytest.raises(OpenRouterError, match="replied without message text"):
         _client(lambda _: response, []).complete(MESSAGES)
+
+
+def test_timeout_is_retried() -> None:
+    """A read timeout is a network error like any other and gets the same backoff."""
+    replies: list[httpx.Response | None] = [None, _ok("after timeout")]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        reply = replies.pop(0)
+        if reply is None:
+            message = "slow"
+            raise httpx.ReadTimeout(message, request=request)
+        return reply
+
+    sleeps: list[float] = []
+
+    assert _client(handler, sleeps).complete(MESSAGES) == "after timeout"
+    assert sleeps == [2.0]
