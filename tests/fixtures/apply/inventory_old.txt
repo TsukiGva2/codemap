@@ -1,0 +1,40 @@
+"""Inventory helpers."""
+
+import json
+import os
+
+LIMIT = 10
+
+
+def load(path):
+    with open(path) as fh:
+        return json.load(fh)
+
+
+def save(path, data):
+    with open(path, "w") as fh:
+        json.dump(data, fh)
+
+
+def count(items):
+    total = 0
+    for item in items:
+        total += item["qty"]
+    return total
+
+
+def report(items):
+    lines = []
+    for item in items:
+        lines.append(item["name"])
+    return "\n".join(lines)
+
+
+def cleanup(path):
+    os.remove(path)
+
+
+def main():
+    items = load("inv.json")
+    print(count(items))
+    print(report(items))
