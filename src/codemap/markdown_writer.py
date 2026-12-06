@@ -21,11 +21,12 @@ _DASH = "\N{EN DASH}"
 
 @dataclass(frozen=True)
 class ReviewBlock:
-    """A block shown on lines ``start``..``end``; in the file view every line is unchanged."""
+    """A named block of lines; in the file view every line is unchanged.
+
+    Its line range is read from the lines themselves, so the label always matches the code.
+    """
 
     name: str
-    start: int
-    end: int
     lines: tuple[DiffLine, ...]
 
 
@@ -88,14 +89,14 @@ def _block(block: ReviewBlock, *, patch_view: bool) -> str:
     """One collapsed ``<details>`` block with a fenced body."""
     added = sum(line.status == LineStatus.ADDED for line in block.lines)
     removed = sum(line.status == LineStatus.REMOVED for line in block.lines)
-    lines_label = f"lines {block.start}{_DASH}{block.end}"
+    shown = list(block.lines)
+    while shown and shown[-1].status == LineStatus.UNCHANGED and not shown[-1].text.strip():
+        shown.pop()  # unchanged trailing blank lines are outside the block's shown range
+    lines_label = _range_label(shown)
     if patch_view and (added or removed):
         summary = f"🟡 {block.name} · +{added} {_MINUS}{removed} · {lines_label}"
     else:
         summary = f"{block.name} · {lines_label}"
-    shown = list(block.lines)
-    while shown and shown[-1].status == LineStatus.UNCHANGED and not shown[-1].text.strip():
-        shown.pop()  # unchanged trailing blank lines are outside the block's shown range
     body = [
         (line.status.value if patch_view else "") + line.text.removesuffix("\n") for line in shown
     ]
@@ -106,3 +107,11 @@ def _block(block: ReviewBlock, *, patch_view: bool) -> str:
     return (
         f"<details>\n<summary>{html.escape(summary, quote=False)}</summary>\n\n{code}\n\n</details>"
     )
+
+
+def _range_label(shown: list[DiffLine]) -> str:
+    """``lines S-E`` (en dash) in NEW numbers, or OLD numbers when no shown line survives."""
+    numbers = [line.new_number for line in shown if line.new_number is not None] or [
+        line.old_number for line in shown if line.old_number is not None
+    ]
+    return f"lines {numbers[0]}{_DASH}{numbers[-1]}" if numbers else "empty"

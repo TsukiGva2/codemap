@@ -49,7 +49,7 @@ _modified · 3 hunks · +7 −9_
 </details>
 
 <details>
-<summary>🟡 Reporting · +2 −4 · lines 24–34</summary>
+<summary>🟡 Reporting · +2 −4 · lines 24–36</summary>
 
 ```diff
  def report(items):
