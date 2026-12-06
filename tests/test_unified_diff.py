@@ -129,3 +129,11 @@ def test_quoted_path_named_escapes_are_decoded() -> None:
     text = '--- "a/x\\ty\\"z.c"\n+++ "b/x\\ty\\"z.c"\n@@ -1 +1 @@\n-a\n+b\n'
 
     assert select_file_diff(text, "x").old_path == 'x\ty"z.c'
+
+
+@pytest.mark.parametrize("escape", ["888", "777", "3٣3"])
+def test_malformed_octal_escape_is_kept_literally(escape: str) -> None:
+    r"""Diff text is untrusted: \888, \777 (over one byte) or non-ASCII digits must not crash."""
+    text = f'--- "a/x\\{escape}.c"\n+++ "b/x\\{escape}.c"\n@@ -1 +1 @@\n-a\n+b\n'
+
+    assert select_file_diff(text, "x").old_path == f"x\\{escape}.c"
