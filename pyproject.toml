@@ -8,7 +8,9 @@ version = "0.1.0"
 description = "Markdown review of one source file, grouped by an AI model"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
-dependencies = []
+dependencies = [
+    "unidiff>=1.0.1",
+]
 
 [dependency-groups]
 dev = [

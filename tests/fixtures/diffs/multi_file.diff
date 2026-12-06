@@ -1,0 +1,18 @@
+diff --git a/notes.txt b/notes.txt
+index 2fa992c..fe5841d 100644
+--- a/notes.txt
++++ b/notes.txt
+@@ -1 +1,2 @@
+ keep
++more
+diff --git a/src/calc.py b/src/calc.py
+index 025ec86..b46ac30 100644
+--- a/src/calc.py
++++ b/src/calc.py
+@@ -1,5 +1,5 @@
+ def a():
+-    return 1
++    return 10
+ 
+ 
+ def b():

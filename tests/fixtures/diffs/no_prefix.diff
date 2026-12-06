@@ -1,0 +1,11 @@
+diff --git src/calc.py src/calc.py
+index 025ec86..b46ac30 100644
+--- src/calc.py
++++ src/calc.py
+@@ -1,5 +1,5 @@
+ def a():
+-    return 1
++    return 10
+ 
+ 
+ def b():
