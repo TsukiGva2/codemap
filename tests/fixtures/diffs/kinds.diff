@@ -1,0 +1,22 @@
+diff --git a/added.txt b/added.txt
+new file mode 100644
+index 0000000..92d5444
+--- /dev/null
++++ b/added.txt
+@@ -0,0 +1 @@
++fresh
+diff --git a/notes.txt b/renamed.txt
+similarity index 100%
+rename from notes.txt
+rename to renamed.txt
+diff --git a/src/calc.py b/src/calc.py
+old mode 100644
+new mode 100755
+diff --git a/tail.txt b/tail.txt
+deleted file mode 100644
+index a315fe6..0000000
+--- a/tail.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-last line
+\ No newline at end of file

@@ -1,0 +1,8 @@
+diff --git "a/my file \303\251.txt" "b/my file \303\251.txt"
+index 814f4a4..879de50 100644
+--- "a/my file \303\251.txt"	
++++ "b/my file \303\251.txt"	
+@@ -1,2 +1,2 @@
+ one
+-two
++TWO
