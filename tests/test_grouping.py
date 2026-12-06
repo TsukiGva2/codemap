@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from codemap.grouping import Block, GroupingSettings, Section, group_content
-from codemap.openrouter_client import ChatMessage
+from codemap.openrouter_client import ChatMessage, OpenRouterError
 
 SOURCE = """\
 import os
@@ -152,3 +152,33 @@ def test_no_model_call_needed(
 
     assert _group(model, tmp_path, text, max_lines=max_lines) == expected
     assert model.calls == []
+
+
+def test_unwritable_cache_keeps_the_model_result(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A cache that cannot be written is a warning; the valid grouping is still returned."""
+    blocked = tmp_path / "cache"
+    blocked.write_text("a file where the cache folder should be", encoding="utf-8")
+
+    sections = _group(FakeModel(GOOD_REPLY), tmp_path)
+
+    assert [section.name for section in sections] == ["Setup", "Storage"]
+    assert [r.message for r in caplog.records] == ["could not write the grouping cache"]
+
+
+class UnreachableModel:
+    """A model client whose every call fails the way OpenRouterClient does."""
+
+    def complete(self, messages: list[ChatMessage]) -> str:
+        """Fail like a client that ran out of retries."""
+        message = f"OpenRouter failed after 5 attempts ({len(messages)} messages)"
+        raise OpenRouterError(message)
+
+
+def test_unreachable_model_error_reaches_the_caller(tmp_path: Path) -> None:
+    """The model's error is not swallowed into a fallback grouping."""
+    config = GroupingSettings(tmp_path / "cache")
+
+    with pytest.raises(OpenRouterError, match="failed after 5 attempts"):
+        group_content("pkg/store.py", SOURCE, UnreachableModel(), LOGGER, config)

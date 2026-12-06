@@ -95,8 +95,9 @@ def group_content(
     digest = hashlib.sha256(text.encode("utf-8", "surrogateescape")).hexdigest()
     cache_file = settings.cache_dir / f"{digest}.json"
     grouped = None if settings.regroup else _read_cache(cache_file, len(statements))
-    if grouped is None:
-        grouped = _ask_model(path, lines, statements, client, cache_file)
+    if grouped is None and (asked := _ask_model(path, lines, statements, client)):
+        grouped, reply = asked
+        _write_cache(cache_file, reply, logger)
     if grouped is None:
         logger.warning(
             "model grouping failed; showing one block per statement",
@@ -114,11 +115,10 @@ def _ask_model(
     lines: list[str],
     statements: tuple[Statement, ...],
     client: ModelClient,
-    cache_file: Path,
-) -> tuple[GroupedSection, ...] | None:
+) -> tuple[tuple[GroupedSection, ...], str] | None:
     """Ask for a grouping, sending every error back up to MAX_RETRIES times; None on failure.
 
-    A valid reply is cached before it is returned.
+    Returns the validated grouping and the reply text it came from.
     """
     messages: list[ChatMessage] = [
         {"role": "system", "content": _FORMAT_HELP.format(count=len(statements))},
@@ -135,9 +135,7 @@ def _ask_model(
                 {"role": "user", "content": f"Fix these errors and reply again:\n{errors}"},
             ]
             continue
-        cache_file.parent.mkdir(parents=True, exist_ok=True)
-        cache_file.write_text(json.dumps({"reply": reply}), encoding="utf-8")
-        return grouped
+        return grouped, reply
     return None
 
 
@@ -177,6 +175,18 @@ def _line_blocks(
 def _statement_name(statement: Statement) -> str:
     """A statement's def or class name, or its line range."""
     return statement.name or f"Lines {statement.start}\N{EN DASH}{statement.end}"
+
+
+def _write_cache(cache_file: Path, reply: str, logger: logging.Logger) -> None:
+    """Store a validated reply; failing to store it costs a model call next time, nothing more."""
+    try:
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps({"reply": reply}), encoding="utf-8")
+    except OSError as err:
+        logger.warning(
+            "could not write the grouping cache",
+            extra={"cache_file": str(cache_file), "error": str(err)},
+        )
 
 
 def _read_cache(cache_file: Path, statement_count: int) -> tuple[GroupedSection, ...] | None:
