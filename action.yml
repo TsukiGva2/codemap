@@ -89,7 +89,7 @@ runs:
         output="${RUNNER_TEMP}/codemap.md"
         args=(-o "${output}" --title "PR #${PR_NUMBER}")
         if [ -n "${MODEL}" ]; then args+=(--model "${MODEL}"); fi
-        diff="$(git diff -R codemap-pr-head -- "${FILE}")"
+        diff="$(git --literal-pathspecs diff -R codemap-pr-head -- "${FILE}")"
         if [ -n "${diff}" ]; then
           printf '%s\n' "${diff}" | uvx --quiet --from "${GITHUB_ACTION_PATH}" codemap --patch "${FILE}" - "${args[@]}"
         else
