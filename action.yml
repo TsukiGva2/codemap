@@ -23,6 +23,9 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
     - name: Read the /codemap command
       id: command
       shell: bash
@@ -32,21 +35,14 @@ runs:
         PR_NUMBER: ${{ github.event.issue.number }}
         PR_URL: ${{ github.event.issue.pull_request.url }}
         ACTOR: ${{ github.event.comment.user.login }}
-        BODY: ${{ github.event.comment.body }}
-      # Comment text is untrusted: it only ever reaches the shell through environment variables.
+        CODEMAP_COMMENT: ${{ github.event.comment.body }}
+      # The comment is untrusted: it reaches codemap-comment only through the environment.
       run: |
         set -euo pipefail
         if [ -z "${PR_URL}" ]; then
           echo "::notice::Not a pull request comment; nothing to do."
           echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
         fi
-        first_line="${BODY%%$'\n'*}"
-        first_line="${first_line%$'\r'}"
-        if [[ ! "${first_line}" =~ ^/codemap[[:space:]]+([^[:space:]].*[^[:space:]]|[^[:space:]])[[:space:]]*$ ]]; then
-          echo "::notice::Comment is not '/codemap <path>'; nothing to do."
-          echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
-        fi
-        file="${BASH_REMATCH[1]}"
         permission="$(gh api "repos/${REPO}/collaborators/${ACTOR}/permission" --jq .permission || echo none)"
         case "${permission}" in
           admin|maintain|write) ;;
@@ -54,10 +50,10 @@ runs:
             echo "::notice::${ACTOR} has '${permission}' access; /codemap needs write access."
             echo "run=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
         esac
-        # Only relative paths inside the repository: no absolute paths, no "..", no option-like names.
-        if [[ "${file}" == /* || "${file}" == -* || "/${file}/" == */../* || "${file}" == *$'\t'* ]]; then
-          echo "::error::Refusing path '${file}': use a relative path inside the repository."
-          exit 1
+        file="$(uvx --quiet --from "${GITHUB_ACTION_PATH}" codemap-comment)"
+        if [ -z "${file}" ]; then
+          echo "::notice::Comment is not '/codemap <path>'; nothing to do."
+          echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
         fi
         base="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .base.ref)"
         {
@@ -75,10 +71,6 @@ runs:
         ref: ${{ steps.command.outputs.base }}
         fetch-depth: 0
         token: ${{ inputs.github-token }}
-
-    - name: Set up uv
-      if: steps.command.outputs.run == 'true'
-      uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
 
     - name: Build the review
       id: review

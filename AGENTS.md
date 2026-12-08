@@ -50,6 +50,7 @@ MUST NOT use `git commit --no-verify` or add gitleaks allowlists or `.gitleaksig
 - `Makefile`: single `make check` entry point, formatting, dependency sync, and git hooks setup.
 - `src/codemap/`: Python package source.
   - `cli.py`: the `codemap` command (entry point `codemap.cli:main`); wires the modules below.
+  - `comment_command.py`: the `codemap-comment` command; reads and checks the path in a `/codemap <path>` PR comment for `action.yml`.
   - `unified_diff.py`: picks one file's section from a unified diff (parsing by `unidiff`).
   - `patch_apply.py`: applies that section in memory (exact match, nearest offset) and places lines in blocks.
   - `statement_split.py`: splits content into top-level statements (`ast` for Python, tree-sitter otherwise).
