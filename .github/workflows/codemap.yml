@@ -1,0 +1,18 @@
+name: codemap
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  review:
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/codemap')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: TsukiGva2/codemap@main
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}

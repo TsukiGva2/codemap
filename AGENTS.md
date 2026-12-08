@@ -59,5 +59,6 @@ MUST NOT use `git commit --no-verify` or add gitleaks allowlists or `.gitleaksig
   - `markdown_writer.py`: renders the review as GitHub-flavored Markdown.
   - `structured_log.py`: structured JSON/text logging.
 - `tests/`: `pytest` suite, one `test_<module>.py` per module; `tests/fixtures/` holds diffs, old/new files and Markdown snapshots (generated once with git; tests never run git).
-- `.github/workflows/`: CI (`ci.yml`) and automated PR review (`pr-agent.yml`).
+- `action.yml`: the `/codemap path` GitHub Action (composite: checks out the merge base, runs codemap from the action's own path, comments on the PR).
+- `.github/workflows/`: CI (`ci.yml`), automated PR review (`pr-agent.yml`), and this repo's own `/codemap` comment command (`codemap.yml`).
 - `.githooks/pre-commit`: staged-changes secret scan with `gitleaks`.

@@ -1,0 +1,145 @@
+name: Codemap PR Review
+description: >-
+  Comment "/codemap path/to/file" on a pull request to get the whole file grouped into
+  collapsible sections by an AI model, with the pull request's changes as diff lines.
+author: TsukiGva2
+branding:
+  icon: map
+  color: yellow
+
+inputs:
+  openrouter-api-key:
+    description: OpenRouter API key used to group the file.
+    required: true
+  model:
+    description: OpenRouter model id. Empty uses codemap's default.
+    required: false
+    default: ""
+  github-token:
+    description: Token used to read the pull request and post the review comment.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read the /codemap command
+      id: command
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.issue.number }}
+        PR_URL: ${{ github.event.issue.pull_request.url }}
+        ACTOR: ${{ github.event.comment.user.login }}
+        BODY: ${{ github.event.comment.body }}
+      # Comment text is untrusted: it only ever reaches the shell through environment variables.
+      run: |
+        set -euo pipefail
+        if [ -z "${PR_URL}" ]; then
+          echo "::notice::Not a pull request comment; nothing to do."
+          echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+        fi
+        first_line="${BODY%%$'\n'*}"
+        first_line="${first_line%$'\r'}"
+        if [[ ! "${first_line}" =~ ^/codemap[[:space:]]+([^[:space:]].*[^[:space:]]|[^[:space:]])[[:space:]]*$ ]]; then
+          echo "::notice::Comment is not '/codemap <path>'; nothing to do."
+          echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+        fi
+        file="${BASH_REMATCH[1]}"
+        permission="$(gh api "repos/${REPO}/collaborators/${ACTOR}/permission" --jq .permission || echo none)"
+        case "${permission}" in
+          admin|maintain|write) ;;
+          *)
+            echo "::notice::${ACTOR} has '${permission}' access; /codemap needs write access."
+            echo "run=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+        esac
+        # Only relative paths inside the repository: no absolute paths, no "..", no option-like names.
+        if [[ "${file}" == /* || "${file}" == -* || "/${file}/" == */../* || "${file}" == *$'\t'* ]]; then
+          echo "::error::Refusing path '${file}': use a relative path inside the repository."
+          exit 1
+        fi
+        base="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .base.ref)"
+        {
+          echo "run=true"
+          echo "base=${base}"
+          echo "file<<CODEMAP_EOF"
+          echo "${file}"
+          echo "CODEMAP_EOF"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Check out the base branch
+      if: steps.command.outputs.run == 'true'
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ steps.command.outputs.base }}
+        fetch-depth: 0
+        token: ${{ inputs.github-token }}
+
+    - name: Set up uv
+      if: steps.command.outputs.run == 'true'
+      uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+    - name: Build the review
+      id: review
+      if: steps.command.outputs.run == 'true'
+      shell: bash
+      env:
+        FILE: ${{ steps.command.outputs.file }}
+        PR_NUMBER: ${{ github.event.issue.number }}
+        MODEL: ${{ inputs.model }}
+        OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}
+      # The pull request's code is only diffed, never run: codemap comes from this action's own path.
+      run: |
+        set -euo pipefail
+        git fetch --no-tags --quiet origin "refs/pull/${PR_NUMBER}/head:codemap-pr-head"
+        git checkout --quiet --detach "$(git merge-base HEAD codemap-pr-head)"
+        output="${RUNNER_TEMP}/codemap.md"
+        args=(-o "${output}" --title "PR #${PR_NUMBER}")
+        if [ -n "${MODEL}" ]; then args+=(--model "${MODEL}"); fi
+        diff="$(git diff -R codemap-pr-head -- "${FILE}")"
+        if [ -n "${diff}" ]; then
+          printf '%s\n' "${diff}" | uvx --quiet --from "${GITHUB_ACTION_PATH}" codemap --patch "${FILE}" - "${args[@]}"
+        else
+          uvx --quiet --from "${GITHUB_ACTION_PATH}" codemap "${FILE}" "${args[@]}"
+        fi
+        echo "output=${output}" >> "$GITHUB_OUTPUT"
+        echo "characters=$(wc -m < "${output}")" >> "$GITHUB_OUTPUT"
+
+    - name: Upload a review too long for a comment
+      if: steps.review.outputs.characters > 65536
+      uses: actions/upload-artifact@v7
+      with:
+        name: codemap-review
+        path: ${{ steps.review.outputs.output }}
+
+    - name: Post the review
+      if: steps.review.outputs.output != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.issue.number }}
+        OUTPUT: ${{ steps.review.outputs.output }}
+        CHARACTERS: ${{ steps.review.outputs.characters }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        if [ "${CHARACTERS}" -le 65536 ]; then
+          gh pr comment "${PR_NUMBER}" --repo "${REPO}" --body-file "${OUTPUT}"
+        else
+          gh pr comment "${PR_NUMBER}" --repo "${REPO}" --body \
+            "The codemap review is ${CHARACTERS} characters, over GitHub's 65,536-character comment limit. Download it from the codemap-review artifact: ${RUN_URL}"
+        fi
+
+    - name: Report a failure on the pull request
+      if: failure() && steps.command.outputs.run != 'false'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.issue.number }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        gh pr comment "${PR_NUMBER}" --repo "${REPO}" --body \
+          "codemap could not build this review. The run log says why: ${RUN_URL}"
