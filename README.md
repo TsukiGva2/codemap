@@ -54,8 +54,17 @@ on:
 
 jobs:
   review:
-    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/codemap')
+    # The action also checks write access; this skips starting a runner for anyone else.
+    if: >-
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/codemap') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One review at a time per pull request; later comments wait instead of running in parallel.
+    concurrency:
+      group: codemap-${{ github.event.issue.number }}
+      cancel-in-progress: false
     permissions:
       contents: read
       issues: write
@@ -70,7 +79,8 @@ jobs:
 How it works: the action checks out the pull request's merge base with its base branch, so the file on disk is exactly the diff's old side, then runs `git diff -R <pull request head> -- FILE | codemap --patch FILE -`. A file the pull request does not change is shown in the file view.
 
 Safety:
-- Only people with write access to the repository can trigger it; other comments are ignored, so strangers cannot spend your OpenRouter credit.
+- Only people with write access to the repository can trigger it; other comments are ignored, so strangers cannot spend your OpenRouter credit. The workflow's `author_association` condition also skips starting a runner for them.
+- One review runs at a time per pull request; repeated comments queue, and a run stops after 10 minutes.
 - The path must be relative and stay inside the repository: absolute paths, `..` and names starting with `-` are refused.
 - The pull request's code is only diffed, never run. codemap itself comes from the action, not from the pull request.
 - Comment text reaches the shell only through environment variables.

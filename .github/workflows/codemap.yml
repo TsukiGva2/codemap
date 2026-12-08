@@ -6,8 +6,17 @@ on:
 
 jobs:
   review:
-    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/codemap')
+    # The action also checks write access; this skips starting a runner for anyone else.
+    if: >-
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/codemap') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One review at a time per pull request; later comments wait instead of running in parallel.
+    concurrency:
+      group: codemap-${{ github.event.issue.number }}
+      cancel-in-progress: false
     permissions:
       contents: read
       issues: write
