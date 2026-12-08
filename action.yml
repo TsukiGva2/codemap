@@ -1,7 +1,5 @@
 name: Codemap PR Review
-description: >-
-  Comment "/codemap path/to/file" on a pull request to get the whole file grouped into
-  collapsible sections by an AI model, with the pull request's changes as diff lines.
+description: 'Comment "/codemap path/to/file" on a PR to get the whole file grouped into collapsible sections, changes shown as diffs.'
 author: TsukiGva2
 branding:
   icon: map
