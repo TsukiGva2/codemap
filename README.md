@@ -40,6 +40,43 @@ The diff's old side must match the file on disk. `git diff -R feature -- file.c`
 
 A diff made against a different version of the base (for example `git diff main...feature` when your checkout of `main` is older or newer) may have hunks that no longer sit at their stated lines. codemap then looks outward from each hunk's stated line for the nearest place its lines match exactly, as GNU `patch` does with an offset, and reports on stderr how many hunks applied at an offset. There is no fuzzy matching: if a hunk's lines appear nowhere, codemap stops with a message naming the hunk and suggesting `git diff -R <branch> -- FILE`.
 
+## On a pull request: `/codemap path/to/file`
+
+This repository is also a GitHub Action. Add this workflow to a repository, add an `OPENROUTER_API_KEY` repository secret, and comment `/codemap path/to/file` on a pull request: the review is posted back as a comment.
+
+```yaml
+# .github/workflows/codemap.yml
+name: codemap
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  review:
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/codemap')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: TsukiGva2/codemap@v1
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+          # model: anthropic/claude-haiku-5.5
+```
+
+How it works: the action checks out the pull request's merge base with its base branch, so the file on disk is exactly the diff's old side, then runs `git diff -R <pull request head> -- FILE | codemap --patch FILE -`. A file the pull request does not change is shown in the file view.
+
+Safety:
+- Only people with write access to the repository can trigger it; other comments are ignored, so strangers cannot spend your OpenRouter credit.
+- The path must be relative and stay inside the repository: absolute paths, `..` and names starting with `-` are refused.
+- The pull request's code is only diffed, never run. codemap itself comes from the action, not from the pull request.
+- Comment text reaches the shell only through environment variables.
+
+A review over GitHub's comment limit is uploaded as the `codemap-review` artifact instead, with a comment linking to the run. If the review cannot be built, a comment links to the run log.
+
 ## Options
 
 | Option | Meaning |

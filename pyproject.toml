@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 codemap = "codemap.cli:main"
+codemap-comment = "codemap.comment_command:main"
 
 [dependency-groups]
 dev = [
